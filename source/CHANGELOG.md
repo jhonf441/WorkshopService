@@ -4,6 +4,29 @@ Workshop backend (central API, pollers, database)
 and its control page. Before 1.3.0 it was not versioned: versions
 1.0-1.2 were reconstructed by grouping the commits by day.
 
+## 2.69.1 -- 2026-11-29 (segmented buttons that wrap)
+
+- A segmented control (the minutes of "Shut down in a while") that wraps into two rows no longer shows a stray divider and an empty gap: the buttons share collapsed borders and every row fills its width
+
+## 2.69.0 -- 2026-11-29 (several Tuya accounts; health of each meter)
+
+- `meter.cloud` keeps several Tuya accounts: each one is added (only if it answers) or removed on its own, a search lists the devices of all of them, and one account that fails does not hide the others. The account saved by 2.68.0 counts as the first.
+- The consumption reading publishes the health of each meter: good and failed readings, seconds since the last good one, answer time, retries and last failure.
+
+## 2.68.0 -- 2026-11-29 (meter keys from the Tuya account; CRLF in a config file)
+
+- New operation `meter.cloud` (technician): with the Access ID and Access Secret of the Tuya project, given once, the service lists the meters of the account (name and id) and keeps their local keys; `meter.test` / `meter.save` use them by device id, so the key is never typed, copied or sent to the browser. It says which meters were paired again (new key) and nothing changes until the meter is saved. An expired IoT Core subscription, refused credentials and an empty account are told apart.
+- A local key that is not 16 characters long is refused with its length (the usual mistake is pasting the 32 character Access Secret).
+- The meter operations live in `meter_ops.py`.
+- Saving a bed heater model or cap no longer fails with "Error in 'machine.config.plan': 2" when any file of the configuration has CRLF endings.
+
+## 2.67.0 -- 2026-11-28 (bed zone tuning: safe stop, waits explained, chart from the start)
+
+- Bed calibration safety: the zones a calibration turns on are written to `sys/workshop/data/bedcal-live.json` and removed when they are off. If the service dies (killed, power cut) the next start turns them off through the bridge and tells the person; a clean stop of the service now asks the run to stop first and turns off what is still on, through the bridge when the connection of the run is already gone.
+- Bed calibration: a failure of the connection while tuning one zone skips that zone (`send_failed`) and the next one goes on; the maximum waits count the real clock, not the nominal seconds; a preheat is an active risk (red bar) while it lasts; one zone says "zone", not "1 zones".
+- Bed calibration waits: the service publishes what the zone waits for (neighbours now/goal, the temperature it must go under, how long it has been still) and a series of the temperature of every zone from the first second, so the page can draw them before the M303. The fixed first minute of stillness is now 30 s of still readings and only when neighbours are held hot; the zone must start 22 C under the target instead of 25 (RRF asks 20).
+- Texts: `bedcal_risk_tuning` and the other keys of `machine_bedcal.py`, `gcodelib_indexer.py`, `machine_maint_poller.py`, `pid_trace.py` and `pellet_layers_run.py` are copied to the page catalogs (also the page of DWC 3.6, which was 20 keys behind): the red bar no longer shows the raw key, and the process details travel as messages instead of plain Spanish text.
+
 ## 2.66.1 -- 2026-11-28 (no framed shadow around buttons)
 
 - The service page no longer draws a framed shadow around buttons, chips and tabs: the invisible touch area was showing Vuetify's raise shadow.

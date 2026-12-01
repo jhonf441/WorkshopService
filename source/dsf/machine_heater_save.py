@@ -134,7 +134,8 @@ def _files(texts, out, first):
         before = mc.read_bytes(path)
         if before is None:
             raise mc.PlanError("no_config")
-        if out[fi].encode("utf-8") != before:
+        # only the files with an edit: the text read has "\n" endings, so an untouched CRLF file also differs from its bytes
+        if fi in first and out[fi].encode("utf-8") != before:
             files.append(mc.file_entry(path, before, out[fi]))
             line = first[fi] if line is None else line
     return files, line

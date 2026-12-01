@@ -215,8 +215,7 @@ span.sv-chip { cursor: default; min-height: 28px; padding: 0 10px; }
 .sv-tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-bottom: 12px; }
 .sv-seg { display: inline-flex; flex-wrap: wrap; border: 0; outline: 1px solid var(--sv-control-line); outline-offset: -1px; border-radius: var(--sv-r-control); overflow: hidden; }
 .sv-seg button:disabled { cursor: not-allowed; }
-.sv-seg button { min-height: var(--sv-touch); min-width: var(--sv-touch); padding: 0 12px; border: 0; border-right: 1px solid var(--wf-line-strong); background: transparent; font-size: var(--sv-f-2); cursor: pointer; }
-.sv-seg button:last-child { border-right: 0; }
+.sv-seg button { min-height: var(--sv-touch); min-width: var(--sv-touch); flex: 1 1 auto; padding: 0 12px; margin: 0 -1px -1px 0; border: 1px solid var(--wf-line-strong); background: transparent; font-size: var(--sv-f-2); cursor: pointer; }  /* collapsed borders: the control may wrap in a narrow column, every row fills its width and the outer edges are clipped by overflow */
 .sv-seg button[aria-pressed='true'] { background: var(--wf-accent); color: var(--sv-on-accent); font-weight: 600; }
 .sv-field { display: inline-flex; align-items: center; gap: 8px; min-height: var(--sv-touch); padding: 0 12px; border: 1px solid var(--sv-control-line); border-radius: var(--sv-r-control); background: transparent; }
 .sv-field input, .sv-field select { color: var(--sv-text); caret-color: var(--sv-text); min-width: 0; width: 100%; min-height: calc(var(--sv-touch) - 2px); border: 0; background: transparent; outline: none; font-size: var(--sv-f-body); }

@@ -36,6 +36,7 @@ import activity_ops
 import energy_ops
 import notifications_ops
 import lights_ops
+import meter_ops
 import power_ops
 import service_ops
 import jobs_ops
@@ -327,10 +328,6 @@ def _ops():
     a = Arg
     # shared argument descriptions
     d_meter_sel = "Key of the meter (empty: the main one, the one that feeds the system); \"total\" adds up the meters on their own line."
-    d_meter_key = "Key of the meter (empty: the main one, the one that feeds the system)."
-    d_tuya_id = "Tuya device id of the meter."
-    d_tuya_ip = "IP address of the meter on the local network, for example 192.168.1.50."
-    d_tuya_ver = "Tuya protocol version of the meter: 3.1, 3.2, 3.3, 3.4 or 3.5 (default 3.3)."
     d_jog_speed = ("Speed in percent of the jog range, from the minimum to the maximum jog feed of the jog settings (default 50); "
                    "never above the axis speed limits of the board (M203).")
     d_jog_release = ("true: this device lets go of ITS control; ignored when another device holds the jog. "
@@ -547,34 +544,6 @@ def _ops():
             "date": a(S, desc="Reference date YYYY-MM-DD (default today): its day, month or year is used."),
             "meter": a(S, desc=d_meter_sel)},
            "Returns the kWh of a meter per hour of a day, per day of a month or per month of a year, ready to draw bars."),
-        # energy meters
-        Op("meter.get", H("consumption_meter", {}, {"meter": "M"}), READ,
-           {"meter": a(S, desc="Key of a meter. Accepted, but the answer always lists every meter.")},
-           "Returns the configured energy meters (Tuya) with their settings and the order in which the power off cuts them; local keys are masked."),
-        Op("meter.search", H("consumption_meter", {"C": "search"}), READ, {},
-           "Scans the local network for Tuya devices (about 8 seconds) and lists their IP, id and version, and which meter already uses each one.", slow=True),
-        Op("meter.test", H("consumption_meter", {"C": "test"}, {"meter": "M", "id": "I", "ip": "H", "key": "K", "version": "V"}, xf={"key": _hex}), READ,
-           {"meter": a(S, desc="Key of the meter being edited (empty: the main one); its saved local key is used when key is empty and the id is the same."),
-            "id": a(S, desc=d_tuya_id), "ip": a(S, desc=d_tuya_ip),
-            "key": a(S, desc="Local key of the device as text (empty: keep the saved one)."), "version": a(S, desc=d_tuya_ver)},
-           "Tries to read a Tuya meter with the given data (power, voltage, current, energy) without saving anything.", slow=True),
-        Op("meter.save", H("consumption_meter", {"C": "save"}, {"meter": "M", "id": "I", "ip": "H", "key": "K", "version": "V", "name": "N"},
-                           xf={"key": _hex}), WRITE,
-           {"meter": a(S, desc="Key of the meter to add or change (empty: the main one)."),
-            "id": a(S, desc=d_tuya_id), "ip": a(S, desc=d_tuya_ip),
-            "key": a(S, desc="Local key of the device as text (empty: keep the saved one when the id is the same)."), "version": a(S, desc=d_tuya_ver),
-            "name": a(S, desc="Name shown for the meter (a new meter without a name uses its key).")},
-           "Tries the meter and, only if it answers, saves it (adds a meter or changes one, keeping its kWh history continuous). Logged in Activity.",
-           slow=True),
-        Op("meter.forget", H("consumption_meter", {"C": "forget"}, {"meter": "M"}), WRITE, {"meter": a(S, desc="Key of the meter to remove (empty: the main one).")},
-           "Removes a meter from the configuration (another one becomes the main one if needed); the saved readings are kept. Logged in Activity."),
-        Op("meter.settings", H("consumption_meter", {"C": "settings"}, {"meter": "M", "changes": "J"}), WRITE,
-           {"meter": a(S, desc=d_meter_key),
-            "changes": a(O, True, desc="Any of: nombre, inside_of (key of the meter it is part of, or null), feeds_pi (feeds the system: cut last), "
-                                       "corta (cut by the power off), orden (cut order, lower first), vigila (null or {calentador, threshold_w, cortar}: "
-                                       "alarm when it draws power with that heater off).")},
-           "Changes the settings of one meter: name, parent meter, whether it feeds the system, whether the power off cuts it, cut order and watched heater. "
-           "Logged in Activity."),
         # jog
         Op("jog.xy", _jog_move("xy", {"x": "X", "y": "Y", "speed": "F"}), MOTION,
            {"x": a(N, True, min=-1, max=1, desc="X part of the knob deflection, -1 to 1 (the length of the x, y vector sets the speed; small values are a dead zone)."),
@@ -774,7 +743,7 @@ def _ops():
 
 LAST_MAX = 25
 last = []
-_SECRET_ARGS = {"password", "repeat", "key", "pin", "old_pin", "new_pin", "token", "topic", "local_key"}
+_SECRET_ARGS = {"password", "repeat", "key", "pin", "old_pin", "new_pin", "token", "topic", "local_key", "secret"}
 
 
 def _keys_store():
@@ -914,7 +883,7 @@ def init(bridge, config, plugin_id, version="", log=print, log_file=print, token
     with _handler_lock:
         _handler_modules.clear()  # a new registry starts with fresh handlers: some read paths.SD at import and the tests change it per case
     reg = identity.AuthRegistry(plugin_id, version, log_file)
-    for op in _ops() + activity_ops.build(_ctx) + energy_ops.build(_ctx) + notifications_ops.build(_ctx) + lights_ops.build(_ctx) + power_ops.build(_ctx) + service_ops.build(_ctx) + jobs_ops.build(_ctx) + settings_ops.build(_ctx) + bed_zones_ops.build(_ctx) + bed_calibration_ops.build(_ctx) + pellet_layers_ops.build(_ctx) + layer_recipes_ops.build(_ctx) + gcodelib_ops.build(_ctx) + startup_ops.build(_ctx) + api_users.make_ops(lambda: _ctx.get("users")) + roles_ops.make_ops(lambda: _ctx.get("roles"), lambda: _ctx.get("users")) + access_ops.build(_ctx) + audit_ops.make_ops(_ctx):
+    for op in _ops() + activity_ops.build(_ctx) + energy_ops.build(_ctx) + notifications_ops.build(_ctx) + lights_ops.build(_ctx) + power_ops.build(_ctx) + meter_ops.build(H, _hex) + service_ops.build(_ctx) + jobs_ops.build(_ctx) + settings_ops.build(_ctx) + bed_zones_ops.build(_ctx) + bed_calibration_ops.build(_ctx) + pellet_layers_ops.build(_ctx) + layer_recipes_ops.build(_ctx) + gcodelib_ops.build(_ctx) + startup_ops.build(_ctx) + api_users.make_ops(lambda: _ctx.get("users")) + roles_ops.make_ops(lambda: _ctx.get("roles"), lambda: _ctx.get("users")) + access_ops.build(_ctx) + audit_ops.make_ops(_ctx):
         reg.add(op)
     _ctx["users"] = reg.users = users.UserStore(users_file, log=log_file) if users_file else None
     if users_file:  # the custom roles live next to the people (outside the plugin folder), and the people point to them by name

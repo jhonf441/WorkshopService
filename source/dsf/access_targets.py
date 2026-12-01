@@ -129,6 +129,7 @@ _add("jobs.preview gcodelib.info gcodelib.layers gcodelib.thumbnail gcodelib.for
 _add("gcodelib.list", ("dir",), _from("printing", "folder", lambda a: _path(a.get("dir"), "gcodes") or "gcodes"))
 _add("livejob.interrupted.get livejob.interrupted.discard livejob.interrupted.hide livejob.resume.arm", ("id",), _from("workbench", "interrupted", _arg("id")))
 _add("energy.history energy.period meter.get meter.forget meter.save meter.settings meter.test", ("meter",), _from("power", "meter", _arg("meter")))
+_add("meter.cloud", (), _fixed("power", "meter", "cloud"))
 _add("power.timer power.timer_cancel", (), _fixed("power", "timer", "shutdown"))
 _add("power.after_job", (), _fixed("power", "timer", "after_job"))
 _add("vision.get vision.post", ("path",), _from("vision", "path", lambda a: _path(a.get("path"))))

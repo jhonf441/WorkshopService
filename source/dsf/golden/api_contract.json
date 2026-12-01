@@ -4742,6 +4742,49 @@
    "log": false,
    "role": "operator"
   },
+  "meter.cloud": {
+   "args": {
+    "access_id": {
+     "desc": "Access ID (Client ID) of a Tuya cloud project, to add or change that account.",
+     "type": "str"
+    },
+    "account": {
+     "desc": "Account to remove, as the answer names it.",
+     "type": "str"
+    },
+    "forget": {
+     "desc": "true removes the account given in account.",
+     "type": "bool"
+    },
+    "name": {
+     "desc": "Name shown for the account being added (default: its masked Access ID).",
+     "type": "str"
+    },
+    "region": {
+     "choices": [
+      "us",
+      "us-e",
+      "eu",
+      "eu-w",
+      "cn",
+      "in"
+     ],
+     "desc": "Data center of the project being added (default us).",
+     "type": "str"
+    },
+    "secret": {
+     "desc": "Access Secret (Client Secret) of the project, with access_id.",
+     "type": "str"
+    }
+   },
+   "capability": "energy.meter",
+   "desc": "Adds, removes or lists Tuya cloud accounts: answers the devices of all of them (name and id, never a key) so meter.test and meter.save can use a listed device without its local key; says which are already meters and which were paired again. An account is saved only when it answers.",
+   "exclusive": true,
+   "kind": "write",
+   "log": true,
+   "role": "technician",
+   "slow": true
+  },
   "meter.forget": {
    "args": {
     "meter": {

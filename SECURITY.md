@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Please do NOT open a public issue with details of a vulnerability. Use the **Security** tab of this repository ("Report a vulnerability", a private
-advisory) or contact the maintainer through his GitHub profile. A report that says what you saw, which version (WorkshopService 2.66.1) and how to repeat it is
+advisory) or contact the maintainer through his GitHub profile. A report that says what you saw, which version (WorkshopService 2.69.1) and how to repeat it is
 enough; there is no need for an exploit.
 
 ## What this plugin can do to your machine
@@ -16,8 +16,9 @@ something) while anyone who reaches DWC is an administrator: create the administ
 The Workshop users and roles do not protect DWC itself: anyone who can open DWC on your network can send G-code, move the machine and edit
 `config.g`, whatever the Workshop roles say (Duet has no roles of its own). Set a DWC password (`M551`) and keep the machine on a network you trust.
 
-Nothing is sent outside your network by default. The only feature that sends data to a third party (phone notifications through ntfy.sh, optionally with
-camera photos) is off until you turn it on and confirm it; the README says exactly what it sends.
+Nothing is sent outside your network by default. Two optional features talk to a third party, and neither does until you turn it on: phone
+notifications through ntfy.sh (optionally with camera photos), and, if you give the access keys of your own Tuya cloud project to find the local key
+of an energy meter, the Tuya cloud. The README says exactly what each one sends.
 
 ## Supported versions
 

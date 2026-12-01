@@ -118,7 +118,7 @@ OP_ROLES = {
     "config.lock": TECHNICIAN, "config.unlock": TECHNICIAN, "config.arm": TECHNICIAN, "config.confirm": TECHNICIAN,
     "config.rollback": TECHNICIAN, "comms.get": TECHNICIAN,
     "meter.get": TECHNICIAN, "meter.search": TECHNICIAN, "meter.test": TECHNICIAN, "meter.save": TECHNICIAN,
-    "meter.forget": TECHNICIAN, "meter.settings": TECHNICIAN, "energy.rate_set": TECHNICIAN,
+    "meter.forget": TECHNICIAN, "meter.cloud": TECHNICIAN, "meter.settings": TECHNICIAN, "energy.rate_set": TECHNICIAN,
     "notifications.get": TECHNICIAN, "notifications.active": TECHNICIAN, "notifications.destination": TECHNICIAN,
     "notifications.new_topic": TECHNICIAN, "notifications.type": TECHNICIAN, "notifications.option": TECHNICIAN,
     "notifications.quiet_hours": TECHNICIAN, "notifications.video": TECHNICIAN,

@@ -10,6 +10,8 @@ Usage: <params>                     -> query (JSON, the key is masked)
      <params> C"buscar"             -> scans the local network (~8 s)
      <params> C"probar"  I"<id>" H"<ip>" K"<hex>" V"3.3"
      <params> C"guardar" I"<id>" H"<ip>" K"<hex>" V"3.3"
+     <params> C"cloud"                -> devices of every saved Tuya cloud account (tuya_cloud.py)
+     <params> C"cloud" I"<access id>" K"<hex secret>" R"us" N"<name>" -> adds or changes an account;  F A"<account>" removes it
      <params> C"olvidar"            -> deletes the configured meter ("restaurar" = old alias)
   Several meters (2026-10-10, meters.py): M"<key>" chooses which one (without M =
   the main one, the one that powers the Pi). Also:
@@ -32,6 +34,7 @@ import re
 import activity
 import db
 import meters
+import tuya_cloud
 import tuya_meter
 from messages import M, J, B, Msg
 
@@ -86,7 +89,8 @@ def _params_device(params, current):
         except ValueError:
             raise ValueError(M("consumption_meter_key_arrived_badly_encoded_k_must"))
     else:
-        key = current["key"] if current and dev_id == current["id"] else ""
+        # the key of the cloud list first: after pairing the meter again the saved one is stale
+        key = tuya_cloud.key_of(dev_id) or (current["key"] if current and dev_id == current["id"] else "")
     missing = [n for n, v in ((M("consumption_meter_device_id"), dev_id), ("IP", ip), (M("consumption_meter_local_key"), key)) if not v]
     if missing:
         raise ValueError(M("consumption_meter_missing_fields", fields=J(missing)))
@@ -94,6 +98,8 @@ def _params_device(params, current):
         raise ValueError(M("consumption_meter_ip_must_look_like"))
     if version not in ("3.1", "3.2", "3.3", "3.4", "3.5"):
         raise ValueError(M("consumption_meter_invalid_protocol_version_3_1_3"))
+    if len(key) != 16:
+        raise ValueError(M("consumption_meter_key_length", n=len(key)))
     return {"id": dev_id, "ip": ip, "key": key, "version": version, "offset_kwh": 0.0, "origin": "config"}
 
 
@@ -117,10 +123,67 @@ def _public_m(m):
     }
 
 
+def _save_accounts(config, bridge, found, message):
+    config["tuya_accounts"] = found
+    config.pop("tuya_cloud", None)
+    bridge.save_config()
+    activity.log_event(bridge, "config", message)
+
+
+def _cloud(params, bridge, config, lst):
+    """Accounts of the Tuya cloud. I and K (with R and N) add or change one, F with A removes one; every other call, and the answer of those,
+    lists the devices of all the saved accounts."""
+    saved = tuya_cloud.accounts(config)
+    if str(params.get("F", "")).lower() in ("1", "true"):
+        gone = str(params.get("A", "")).strip()
+        left = [a for a in saved if tuya_cloud.account_id(a) != gone]
+        if len(left) == len(saved):
+            return json.dumps({"ok": False, "error": M("tuya_cloud_no_such_account")})
+        tuya_cloud.forget(gone)
+        _save_accounts(config, bridge, left, M("tuya_cloud_removed"))
+        return _state(config)
+    try:
+        secret = bytes.fromhex(str(params.get("K", "")).strip()).decode("utf-8").strip()
+    except ValueError:
+        secret = ""
+    access_id = str(params.get("I", "")).strip()
+    listed, errors = {}, []
+    if access_id or secret:
+        region = str(params.get("R", "")).strip().lower() or "us"
+        if not (access_id and secret) or region not in tuya_cloud.REGIONS:
+            return json.dumps({"ok": False, "error": M("tuya_cloud_not_configured")})
+        creds = {"name": str(params.get("N", "")).strip()[:30], "region": region, "access_id": access_id, "secret": secret}
+        try:
+            listed[tuya_cloud.account_id(creds)] = tuya_cloud.devices(creds)  # only an account that answers is saved
+        except tuya_cloud.CloudError as e:
+            return json.dumps({"ok": False, "error": e.args[0]})
+        others = [a for a in saved if a["access_id"] != access_id]
+        at = next((i for i, a in enumerate(saved) if a["access_id"] == access_id), len(others))
+        saved = others[:at] + [creds] + others[at:]
+        _save_accounts(config, bridge, saved, M("tuya_cloud_saved"))
+    if not saved:
+        return json.dumps({"ok": False, "error": M("tuya_cloud_not_configured")})
+    found = []
+    for creds in saved:
+        about = tuya_cloud.public(creds)
+        try:
+            devices = listed.get(about["account"]) or tuya_cloud.devices(creds)
+        except tuya_cloud.CloudError as e:
+            errors.append({"account": about["account"], "name": about["name"], "error": e.args[0]})
+            continue
+        for d in devices:
+            if any(x["id"] == d["id"] for x in found):
+                continue  # a device shared with two accounts is listed once
+            mine = next((m for m in lst if m["id"] == d["id"]), None)
+            key = tuya_cloud.key_of(d["id"])
+            found.append(dict(d, account=about["name"], meter=mine["name"] if mine else None, key_changed=bool(mine and key and key != mine["key"])))
+    return _state(config, {"devices": found, "errors": errors})
+
+
 def _state(config, extra=None):
     lst = meters.since_config(config)
     out = {"ok": True, "meter": _public(tuya_meter.meter_current()), "meters": [_public_m(m) for m in lst],
-           "order_cut": [m["name"] for m in meters.order_of_cut(lst)]}
+           "order_cut": [m["name"] for m in meters.order_of_cut(lst)], "accounts": [tuya_cloud.public(a) for a in tuya_cloud.accounts(config)]}
     out.update(extra or {})
     return json.dumps(out)
 
@@ -148,6 +211,9 @@ def run(params, bridge, config):
             "used_per": used.get(d.get("gwId") or d.get("id")),
         } for d in (found or {}).values()]
         return json.dumps({"ok": True, "devices": entries})
+
+    if action == "cloud":
+        return _cloud(params, bridge, config, lst)
 
     if action in ("forget", "restore"):
         if this:

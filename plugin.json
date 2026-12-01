@@ -284,6 +284,7 @@
     "main.py",
     "messages.py",
     "meters.py",
+    "meter_ops.py",
     "modes_move.py",
     "mode_paths.py",
     "module_modes.py",
@@ -352,6 +353,7 @@
     "timelapse_look.py",
     "tmc_decode.py",
     "trace_since.py",
+    "tuya_cloud.py",
     "tuya_meter.py",
     "users.py",
     "viewers.py",
@@ -361,17 +363,17 @@
     "RELEASE.json"
   ],
   "dwcFiles": [
-    "css/WorkshopService.38ab29f2.css",
-    "css/WorkshopService.38ab29f2.css.gz",
-    "js/WorkshopService.fa891998.js",
-    "js/WorkshopService.fa891998.js.gz"
+    "css/WorkshopService.27f41df0.css",
+    "css/WorkshopService.27f41df0.css.gz",
+    "js/WorkshopService.30382401.js",
+    "js/WorkshopService.30382401.js.gz"
   ],
   "sdFiles": [],
   "pid": -1,
   "id": "WorkshopService",
   "name": "Workshop Service",
   "author": "jhonf441",
-  "version": "2.66.1",
+  "version": "2.69.1",
   "license": "GPL-3.0-or-later",
   "homepage": "https://github.com/jhonf441/WorkshopService",
   "tags": [

@@ -121,12 +121,12 @@
   "work_state": 1
  },
  "file_lines": {
-  "api_ops": 954,
+  "api_ops": 923,
   "db": 803,
   "jog_move": 1881
  },
  "function_lines": {
-  "api_ops::_ops": 446,
+  "api_ops::_ops": 414,
   "api_users::make_ops": 164,
   "camera_assembly::tl_arm": 117,
   "gcode_plan::arm": 201,

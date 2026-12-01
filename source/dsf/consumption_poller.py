@@ -154,6 +154,21 @@ PUBLISH_MIN_S = 60
 PUBLISH_REFRESH_S = 300
 
 
+_health = {}  # meter key -> its readings since the service started
+
+
+def _count(key, ok, ms=0.0, attempts=1, error=""):
+    """Counts a reading of one meter -> {"health": ...} for what is published of it: good and failed readings, seconds since the last good
+    one, how long it took, the extra requests it needed and the last failure."""
+    h = _health.setdefault(key, {"ok": 0, "failed": 0, "at": None, "ms": None, "retries": 0, "error": ""})
+    if ok:
+        h.update(ok=h["ok"] + 1, at=time.monotonic(), ms=int(round(ms)), retries=max(0, int(attempts) - 1))
+    else:
+        h.update(failed=h["failed"] + 1, error=str(error)[:160])
+    age = None if h["at"] is None else int(time.monotonic() - h["at"])
+    return {"health": {"ok": h["ok"], "failed": h["failed"], "age_s": age, "ms": h["ms"], "retries": h["retries"], "error": h["error"]}}
+
+
 def run_loop(bridge, config):
     log_file(f"starting (poll every {POLL_INTERVAL_S}s)")
     cycle = 0
@@ -195,7 +210,7 @@ def run_loop(bridge, config):
                     ms = (time.monotonic() - t0) * 1000
                 except BaseException as e:
                     published.append({"key": m["slot"], "name": m["name"], "ok": False, "error": f"{type(e).__name__}: {e}",
-                                       "inside_of": m["inside_of"], "feeds_pi": m["feeds_pi"]})
+                                       "inside_of": m["inside_of"], "feeds_pi": m["feeds_pi"], **_count(m["slot"], False, error=e)})
                     detail.append(M("consumption_poller_meter_no_reading", name=m['name']))
                     if cycle == 1 or cycle % 20 == 0:
                         log_file(f"cycle {cycle} {m['slot']} error ({type(e).__name__}: {e})")
@@ -205,7 +220,8 @@ def run_loop(bridge, config):
                     _append_history(ts, reading, m["slot"])
                 published.append({"key": m["slot"], "name": m["name"], "ok": True, "power_w": reading["power_w"],
                                    "voltage_v": reading["voltage"], "current_a": reading["current_a"], "energy_kwh": reading["energy_kwh"],
-                                   "switch": reading.get("switch"), "inside_of": m["inside_of"], "feeds_pi": m["feeds_pi"]})
+                                   "switch": reading.get("switch"), "inside_of": m["inside_of"], "feeds_pi": m["feeds_pi"],
+                                   **_count(m["slot"], True, ms, reading.get("attempts", 1))})
                 retry = max(0, int(reading.get("attempts", 1)) - 1)
                 if retry:
                     detail.append(M("consumption_poller_meter_reading_retries", name=m['name'], power_w=reading['power_w'], ms=ms, retry=retry))
